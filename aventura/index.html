@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aventura nas Ilhas — Personagens 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:15px system-ui;overflow:hidden}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.panel{position:fixed;left:14px;right:14px;bottom:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:none}
+button{pointer-events:auto;border:1px solid #ffffff55;background:#17243cdd;color:#fff;padding:11px 15px;border-radius:14px;font-weight:700;backdrop-filter:blur(8px)}
+button.active{background:#e9a92d;color:#231607;border-color:#ffe09a}
+#hint{position:fixed;top:14px;left:14px;padding:10px 13px;border-radius:12px;background:#101827bb;font-weight:700}
+#name{position:fixed;top:14px;right:14px;padding:10px 13px;border-radius:12px;background:#101827bb;text-align:right}
+#name b{display:block;font-size:17px}#name small{opacity:.75}
+@media(max-width:600px){.panel{bottom:10px;gap:6px}button{padding:10px 11px;font-size:13px}#hint{font-size:12px}#name b{font-size:14px}}
+</style></head><body>
+<div id="stage"></div><div id="hint">ARRASTE PARA GIRAR • PINCE PARA APROXIMAR</div>
+<div id="name"><b>Leo — Explorador</b><small>Personagem 1 de 4</small></div>
+<div class="panel"><button class="active" data-i="0">Leo</button><button data-i="1">Maya</button><button data-i="2">Nico</button><button data-i="3">Guardião</button><button id="spin">⟳ Girar</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const host=document.querySelector('#stage');
+if(!window.THREE){host.innerHTML='<p style="padding:30px">Não foi possível carregar o motor 3D. Verifique a conexão e atualize a página.</p>';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7f7);scene.fog=new THREE.Fog(0x9bd7f7,22,58);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(5,5.1,10);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f6ff,0x526344,2));
+const sun=new THREE.DirectionalLight(0xffe6bd,3.2);sun.position.set(-5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.78,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={skin:mat('#f0b17d'),hair:mat('#713b25'),red:mat('#a52e28'),shirt:mat('#e7d1ad'),pants:mat('#343d52'),boots:mat('#65402b'),gold:mat('#e9aa35',.32,.65),blue:mat('#23c8ef',.28,.3),stone:mat('#777d87'),moss:mat('#477e49'),purple:mat('#76518b'),green:mat('#3b8c68')};
+function mesh(g,m,p,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(...p);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(s,m,p,parent){return mesh(new THREE.BoxGeometry(...s),m,p,parent)}
+function ball(r,m,p,parent,scale=[1,1,1]){let o=mesh(new THREE.SphereGeometry(r,24,18),m,p,parent);o.scale.set(...scale);return o}
+function limb(parent,a,b,r1,r2,m){const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),12),m,[0,0,0],parent);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o}
+function makeKid(kind){
+ const root=new THREE.Group();scene.add(root);const cfg=[
+ {name:'Leo — Explorador',hair:'#713b25',shirt:'#e7d1ad',pants:'#343d52',scarf:'#a52e28',hat:false},
+ {name:'Maya — Guardiã do mapa',hair:'#38251e',shirt:'#76518b',pants:'#563e60',scarf:'#e6b65b',hat:false},
+ {name:'Nico — Aventureiro',hair:'#a85a2a',shirt:'#d5a45d',pants:'#39495a',scarf:'#a52e28',hat:true},
+ {name:'Guardião de Pedra',stone:true}
+ ][kind];
+ if(cfg.stone){
+  const body=mat('#596777'),glow=mat('#18cfff',.22,.35),moss=mat('#4f8050');
+  ball(.72,body,[0,1.8,0],root,[.95,1.2,.7]);ball(.48,body,[0,2.85,0],root,[1.05,.9,.8]);
+  for(let s of [-1,1]){ball(.43,body,[s*.83,2.05,0],root,[1,.9,.8]);limb(root,[s*.83,1.95,0],[s*1.12,.7,.08],.32,.22,body);ball(.23,body,[s*1.12,.57,.08],root,[1.2,.7,1]);limb(root,[s*.38,1.15,0],[s*.48,.35,.03],.23,.27,body);ball(.32,body,[s*.48,.28,.03],root,[1.2,.6,1.4]);}
+  box([.48,.13,.08],glow,[0,2.86,.69],root);ball(.12,glow,[-.2,2.88,.68],root);ball(.12,glow,[.2,2.88,.68],root);
+  ball(.25,glow,[0,1.85,.68],root,[1,1,.22]);ball(.34,moss,[-.6,2.5,-.2],root);ball(.3,moss,[.65,1.45,-.25],root);
+  for(let s of [-1,1]){ball(.18,glow,[s*.85,2.2,.24],root);ball(.15,moss,[s*.7,3.25,-.1],root)}
+  return {root,parts:[],name:cfg.name};
+ }
+ const skin=mat('#e8a879'),hair=mat(cfg.hair),shirt=mat(cfg.shirt),pants=mat(cfg.pants),scarf=mat(cfg.scarf),boot=mat('#65402b'),white=mat('#fff1dc'),eye=mat('#29232a');
+ const torso=box([.78,.78,.43],shirt,[0,1.45,0],root);torso.rotation.z=-.04;
+ box([.83,.13,.47],mat('#70472e'),[0,1.03,0],root);
+ // backpack
+ box([.55,.7,.27],mat('#80502e'),[0,1.56,-.32],root);
+ box([.18,.13,.06],mats.gold,[0,1.58,-.47],root);
+ const head=new THREE.Group();head.position.set(0,2.28,.02);root.add(head);
+ ball(.49,skin,[0,0,0],head,[.9,1.05,.8]);
+ ball(.51,hair,[0,.28,-.07],head,[1, .63,.9]);
+ // fringe tufts
+ for(let i=0;i<5;i++){let t=ball(.17,hair,[-.34+i*.17,.48+Math.sin(i)*.04,.15],head,[1,.7,.8]);t.rotation.z=-.4+i*.18}
+ for(let s of [-1,1]){ball(.095,white,[s*.18,.04,.36],head,[.85,1.2,.4]);ball(.05,eye,[s*.18,.035,.4],head);ball(.018,white,[s*.2,.06,.44],head)}
+ // smile
+ const smile=mesh(new THREE.TorusGeometry(.11,.018,8,20,Math.PI),eye,[0,-.17,.39],head);smile.rotation.z=Math.PI;
+ if(cfg.hat){const brim=mesh(new THREE.CylinderGeometry(.48,.48,.08,24),mat('#a96d31'),[0,.51,0],head);const crown=mesh(new THREE.CylinderGeometry(.29,.34,.35,20),mat('#bd843d'),[0,.7,0],head)}
+ // scarf knot and front strip
+ ball(.16,scarf,[0,1.94,.25],root,[1,.75,.6]);const tail=box([.18,.55,.08],scarf,[.25,1.66,.28],root);tail.rotation.z=-.2;
+ const arms=[],legs=[];
+ for(let s of [-1,1]){
+  const shoulder=[s*.43,1.72,0],elbow=[s*.58,1.32,.05],hand=[s*.55,1.05,.12];
+  const pivot=new THREE.Group();pivot.position.set(...shoulder);root.add(pivot);
+  limb(pivot,[0,0,0],[s*.14,-.38,.04],.15,.12,shirt);limb(pivot,[s*.14,-.38,.04],[s*.12,-.68,.12],.12,.095,skin);ball(.12,skin,[s*.12,-.72,.13],pivot);
+  arms.push(pivot);
+  const leg=new THREE.Group();leg.position.set(s*.2,1.06,0);root.add(leg);
+  limb(leg,[0,0,0],[0,-.48,0],.17,.13,pants);limb(leg,[0,-.48,0],[0,-.91,.05],.13,.11,pants);box([.29,.17,.43],boot,[0,-.98,.12],leg);legs.push(leg);
+ }
+ if(kind===0){ball(.22,mats.gold,[.48,1.56,.2],root);ball(.13,mats.blue,[.48,1.56,.34],root)}
+ return {root,parts:[...arms,...legs],arms,legs,head,name:cfg.name};
+}
+const characters=[0,1,2,3].map(makeKid);let selected=0;
+function choose(i){selected=i;characters.forEach((c,j)=>c.root.visible=j===i);document.querySelector('#name').innerHTML='<b>'+characters[i].name+'</b><small>Personagem '+(i+1)+' de 4</small>';document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('active',+b.dataset.i===i));}
+choose(0);
+// floating island
+const island=mesh(new THREE.CylinderGeometry(5.3,2.7,1.25,9,1),mat('#75614c'),[0,-.75,0]);island.scale.y=1.1;
+mesh(new THREE.CylinderGeometry(5.35,5.15,.22,9),mat('#4d944e'),[0,-.05,0]);
+for(let i=0;i<16;i++){const a=i*Math.PI*2/16,r=5.05;const b=ball(.2+Math.random()*.2,mats.moss,[Math.cos(a)*r,.12,Math.sin(a)*r]);b.scale.y=.7}
+const ground=mesh(new THREE.CircleGeometry(4.4,9),mat('#70b85b'),[0,.08,0]);ground.rotation.x=-Math.PI/2;
+// stones and path
+for(let i=0;i<7;i++){let a=-1.1+i*.32;let o=mesh(new THREE.DodecahedronGeometry(.28,0),mat('#9a9282'),[Math.sin(a)*1.5,.14,Math.cos(a)*1.5]);o.scale.set(1,.45,1.3)}
+// portal arch at rear
+const stone=mat('#888d91'),gold=mat('#f2b83e',.3,.45),portal=mat('#ffb52f',.25,.25);
+for(let s of [-1,1]){box([.42,2.6,.45],stone,[s*2.5,1.25,-2.5]);box([.62,.25,.65],stone,[s*2.5,2.65,-2.5])}
+const arch=mesh(new THREE.TorusGeometry(1.22,.22,12,32,Math.PI),stone,[0,2.45,-2.5]);arch.rotation.z=Math.PI;
+const glow=mesh(new THREE.TorusGeometry(1.03,.045,8,48,Math.PI),gold,[0,2.45,-2.24]);glow.rotation.z=Math.PI;
+const gate=mesh(new THREE.CircleGeometry(1.04,48),mat('#e9a82d',.25,.35),[0,1.7,-2.48]);gate.material.side=THREE.DoubleSide;gate.scale.set(1,1.7,1);
+for(let i=0;i<3;i++){const c=mesh(new THREE.TorusGeometry(.23+i*.16,.025,8,32),mat('#fff09a',.25,.5),[0,1.75,-2.2]);c.rotation.z=i*.9}
+ // crystals
+for(let i=0;i<5;i++){const a=i*1.25,r=3.5;let cr=mesh(new THREE.OctahedronGeometry(.42+Math.random()*.35),mat('#28c9f5',.22,.25),[Math.cos(a)*r,.55,Math.sin(a)*r]);cr.scale.y=2.1;cr.rotation.z=.12}
+ // distant floating island
+const far=mesh(new THREE.CylinderGeometry(2.1,.8,.7,8),mat('#75614c'),[-8,7,-15]);far.rotation.z=.12;
+mesh(new THREE.CylinderGeometry(2.12,2,.16,8),mat('#4e9b50'),[-8,7.42,-15]);
+ // clouds
+const cloudmat=mat('#fff');for(let i=0;i<7;i++){const x=(i%4-1.5)*7,y=5+(i%3)*1.5,z=-12-(i%2)*3;for(let j=0;j<4;j++)ball(1.05,cloudmat,[x+(j-1.5)*.75,y+(j%2)*.3,z],[/* no parent */]);}
+ // small grass tufts
+for(let i=0;i<30;i++){const a=Math.random()*Math.PI*2,r=1.5+Math.random()*2.7;let o=mesh(new THREE.ConeGeometry(.08,.42,5),mat('#398849'),[Math.cos(a)*r,.25,Math.sin(a)*r]);o.rotation.z=(Math.random()-.5)*.5}
+let dragging=false,px=0,py=0,rot=0,zoom=1,auto=true;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;rot+=(e.clientX-px)*.008;camera.position.y=Math.max(2,Math.min(9,camera.position.y+(py-e.clientY)*.015));px=e.clientX;py=e.clientY;auto=false});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(.65,Math.min(1.6,zoom+e.deltaY*.001));},{passive:true});
+document.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>choose(+b.dataset.i)));
+document.querySelector('#spin').addEventListener('click',()=>{auto=!auto;document.querySelector('#spin').classList.toggle('active',auto)});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(auto)rot=t*.16;
+ characters.forEach((c,i)=>{if(!c.root.visible)return;c.root.rotation.y=rot*.18+Math.sin(t*.55)*.08;c.root.position.y=.12+Math.sin(t*2.2)*.06;if(c.arms){c.arms[0].rotation.z=Math.sin(t*2)*.08;c.arms[1].rotation.z=-Math.sin(t*2)*.08;c.legs[0].rotation.x=Math.sin(t*1.4)*.025;c.legs[1].rotation.x=-Math.sin(t*1.4)*.025}});
+ glow.rotation.z=Math.PI+Math.sin(t)*.08;gate.material.emissive=new THREE.Color('#ff8a00');gate.material.emissiveIntensity=.15+Math.sin(t*2)*.08;
+ camera.position.x=Math.sin(rot)*10/zoom;camera.position.z=Math.cos(rot)*10/zoom;camera.lookAt(0,1.45,0);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script></body></html>
